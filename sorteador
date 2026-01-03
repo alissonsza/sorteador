@@ -1,0 +1,295 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sorteio de Brindes – SIPAT</title>
+
+<style>
+body {
+  font-family: Arial, sans-serif;
+  background: #f4f4f4;
+  text-align: center;
+  padding: 15px;
+}
+
+.container {
+  background: #fff;
+  padding: 22px;
+  border-radius: 15px;
+  max-width: 420px;
+  margin: auto;
+  box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+}
+
+h1 {
+  margin-bottom: 5px;
+}
+
+.descricao {
+  font-size: 14px;
+  color: #555;
+  margin-bottom: 15px;
+}
+
+input {
+  width: 100%;
+  padding: 12px;
+  margin: 6px 0;
+  border-radius: 8px;
+  border: 1px solid #ccc;
+  font-size: 16px;
+}
+
+button {
+  width: 100%;
+  padding: 15px;
+  margin-top: 10px;
+  background: #007bff;
+  color: white;
+  border: none;
+  border-radius: 10px;
+  font-size: 18px;
+  font-weight: bold;
+  cursor: pointer;
+}
+
+button:disabled {
+  background: #999;
+}
+
+#resultado {
+  font-size: 3.5em;
+  font-weight: bold;
+  color: #1a73e8;
+  margin: 20px 0;
+  min-height: 70px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.transparencia {
+  font-size: 12px;
+  color: #777;
+  margin-bottom: 10px;
+}
+
+#historico {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+
+.numero {
+  background: #e0e0e0;
+  padding: 10px;
+  margin: 5px;
+  border-radius: 50%;
+  min-width: 42px;
+  font-weight: bold;
+}
+
+.ofertas {
+  max-width: 420px;
+  margin: 30px auto;
+}
+
+.ofertas h2 {
+  margin-bottom: 10px;
+}
+
+.banner {
+  display: none;
+  background: #fff;
+  padding: 15px;
+  border-radius: 15px;
+  box-shadow: 0 4px 10px rgba(0,0,0,0.15);
+}
+
+.banner.active {
+  display: block;
+  animation: fade 0.4s ease;
+}
+
+.cta {
+  display: block;
+  margin-top: 10px;
+  padding: 16px;
+  background: #ff9900;
+  color: #000;
+  text-decoration: none;
+  border-radius: 10px;
+  font-weight: bold;
+}
+
+.contador {
+  font-size: 12px;
+  color: #666;
+  margin-top: 8px;
+}
+
+@keyframes fade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@media (max-width: 480px) {
+  #resultado {
+    font-size: 3em;
+  }
+}
+</style>
+</head>
+
+<body>
+
+<div class="container">
+  <h1>🎁 Sorteio de Brindes – SIPAT</h1>
+
+  <p class="descricao">
+    Ferramenta simples para sorteios durante a SIPAT, promovendo engajamento,
+    transparência e participação dos colaboradores.
+  </p>
+
+  <input type="number" id="min" placeholder="Número inicial (ex: 1)">
+  <input type="number" id="max" placeholder="Número final (ex: 150)">
+
+  <button id="btnSortear" onclick="sortear()">🎲 Sortear número</button>
+
+  <div id="resultado">🎲</div>
+
+  <p class="transparencia">
+    🔒 Os números não se repetem e o histórico permanece visível durante todo o sorteio.
+  </p>
+
+  <div id="historico"></div>
+</div>
+
+<div class="ofertas">
+  <h2>🔥 Oferta em Destaque</h2>
+
+  <div class="banner active" data-id="amazon-mais">
+    <h3>⭐ Mais vendidos da Amazon</h3>
+    <a class="cta" href="https://amzn.to/3Ynfr9a" target="_blank"
+       onclick="registrarClique('amazon-mais')">
+      Ver agora
+    </a>
+    <div class="contador" id="count-amazon-mais"></div>
+  </div>
+
+  <div class="banner" data-id="ml-suplementos">
+    <h3>💪 Suplementos no Mercado Livre</h3>
+    <a class="cta" href="https://mercadolivre.com/sec/2ViGedM" target="_blank"
+       onclick="registrarClique('ml-suplementos')">
+      Conferir ofertas
+    </a>
+    <div class="contador" id="count-ml-suplementos"></div>
+  </div>
+</div>
+
+<script>
+/* ===============================
+   SORTEIO JUSTO – SEM REPETIÇÃO
+=============================== */
+let numerosDisponiveis = [];
+let intervaloAtual = null;
+let sorteando = false;
+
+function sortear() {
+  if (sorteando) return;
+
+  const min = parseInt(document.getElementById("min").value);
+  const max = parseInt(document.getElementById("max").value);
+  const resultado = document.getElementById("resultado");
+  const historico = document.getElementById("historico");
+  const botao = document.getElementById("btnSortear");
+
+  if (isNaN(min) || isNaN(max) || min >= max) {
+    alert("Informe um intervalo válido!");
+    return;
+  }
+
+  if (!intervaloAtual || intervaloAtual.min !== min || intervaloAtual.max !== max) {
+    numerosDisponiveis = [];
+    for (let i = min; i <= max; i++) numerosDisponiveis.push(i);
+    historico.innerHTML = "";
+    intervaloAtual = { min, max };
+  }
+
+  if (numerosDisponiveis.length === 0) {
+    alert("Todos os números já foram sorteados!");
+    return;
+  }
+
+  sorteando = true;
+  botao.disabled = true;
+
+  const indexFinal = Math.floor(Math.random() * numerosDisponiveis.length);
+  const numeroFinal = numerosDisponiveis[indexFinal];
+
+  let anim = 20;
+  const animacao = setInterval(() => {
+    resultado.textContent =
+      numerosDisponiveis[Math.floor(Math.random() * numerosDisponiveis.length)];
+    anim--;
+
+    if (anim <= 0) {
+      clearInterval(animacao);
+
+      numerosDisponiveis.splice(indexFinal, 1);
+      resultado.textContent = numeroFinal;
+
+      const span = document.createElement("span");
+      span.className = "numero";
+      span.textContent = numeroFinal;
+      historico.appendChild(span);
+
+      sorteando = false;
+      botao.disabled = false;
+    }
+  }, 60);
+}
+
+/* ===============================
+   BANNERS ROTATIVOS
+=============================== */
+const banners = document.querySelectorAll(".banner");
+let atual = 0;
+setInterval(() => {
+  banners[atual].classList.remove("active");
+  atual = (atual + 1) % banners.length;
+  banners[atual].classList.add("active");
+}, 5000);
+
+/* ===============================
+   CONTADOR DE CLIQUES
+=============================== */
+function registrarClique(id) {
+  let total = localStorage.getItem(id) || 0;
+  localStorage.setItem(id, ++total);
+  atualizarContadores();
+}
+
+function atualizarContadores() {
+  banners.forEach(b => {
+    const id = b.dataset.id;
+    document.getElementById("count-" + id).textContent =
+      (localStorage.getItem(id) || 0) + " pessoas já clicaram";
+  });
+}
+atualizarContadores();
+
+/* ===============================
+   FORÇAR TAG AMAZON
+=============================== */
+const AMAZON_TAG = "alissonsza0f4-20";
+document.querySelectorAll('a[href*="amazon.com.br"]').forEach(link => {
+  const url = new URL(link.href);
+  url.searchParams.set("tag", AMAZON_TAG);
+  link.href = url.toString();
+});
+</script>
+
+</body>
+</html>
